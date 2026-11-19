@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add a tri-axial motion sample contract for accelerometer and gyroscope data
+  (`openmed.multimodal.sensors.motion`): exact units, bounded rates, relative
+  seconds only, `None` for missing samples, value-free error codes, content-free
+  reports and a synthetic parity fixture for later Swift and Kotlin ports (#4671).
+
 ## [4.3.0] - 2026-12-22
 
 OpenMed 4.3 is the long-term-support line for regulated deployments that pin

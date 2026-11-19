@@ -921,6 +921,39 @@
       }
     },
     {
+      "id": "sensor_records_v1",
+      "path": "tests/fixtures/parity/sensor_records_v1.json",
+      "sha256": "4bd1f7f308fe17453aefbd2dfad524aebda8a3c8cba24da6ba1cdbbf400ccd6a",
+      "version": 1,
+      "case_groups": [
+        {
+          "key": "cases",
+          "id_field": "name"
+        }
+      ],
+      "companions": [],
+      "runtimes": {
+        "python": {
+          "status": "required",
+          "consumers": [
+            "tests/unit/multimodal/sensors/test_motion.py"
+          ]
+        },
+        "swift": {
+          "status": "not_applicable",
+          "reason": "OpenMedKit Swift has no motion sample contract yet; the mirror is tracked in #4709."
+        },
+        "kotlin": {
+          "status": "not_applicable",
+          "reason": "Android has no motion sample contract yet; the mirror is tracked in #4714."
+        },
+        "web": {
+          "status": "not_applicable",
+          "reason": "The web package has no motion sample contract."
+        }
+      }
+    },
+    {
       "id": "session_lifecycle_v1",
       "path": "tests/fixtures/parity/session_lifecycle_v1.json",
       "sha256": "8ffdd929975cedfc7b69a9f47345022f838f54b2a3d93c1ae346fa02f1cedaf6",
