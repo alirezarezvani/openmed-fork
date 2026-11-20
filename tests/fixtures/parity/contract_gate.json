@@ -732,6 +732,44 @@
       }
     },
     {
+      "id": "pose_joints_v1",
+      "path": "tests/fixtures/parity/pose_joints_v1.json",
+      "sha256": "92e0d20c4a45c1d605e7fb2429a5bb70fef225e41ada31a2a10f4cab03d94d6e",
+      "version": 1,
+      "case_groups": [
+        {
+          "key": "tables"
+        },
+        {
+          "key": "metric_requirements"
+        },
+        {
+          "key": "rejections"
+        }
+      ],
+      "companions": [],
+      "runtimes": {
+        "python": {
+          "status": "required",
+          "consumers": [
+            "tests/unit/multimodal/pose/test_joints.py"
+          ]
+        },
+        "swift": {
+          "status": "not_applicable",
+          "reason": "OpenMedKit Swift has no canonical pose joint mapping yet; the mirror is tracked in #4686."
+        },
+        "kotlin": {
+          "status": "not_applicable",
+          "reason": "Android has no canonical pose joint mapping yet; the mirror is tracked in #4690."
+        },
+        "web": {
+          "status": "not_applicable",
+          "reason": "The web package has no canonical pose joint mapping."
+        }
+      }
+    },
+    {
       "id": "pose_sequence_v1",
       "path": "tests/fixtures/parity/pose_sequence_v1.json",
       "sha256": "32d7ca6856b8a35925816bf85c2ac3342a2f30e7693ef97f7579bb6e93879eb8",
