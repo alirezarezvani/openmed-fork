@@ -13,7 +13,7 @@ export interface AdmitMultimodalPacketOptions {
 }
 
 // @public (undocumented)
-export const MULTIMODAL_ABSTENTION_CODES: readonly ["unsupported_media", "malformed_media", "resource_limit", "low_quality", "phi_uncertainty", "speaker_uncertainty", "temporal_instability", "consent_unavailable", "consent_withdrawn", "capture_interrupted", "language_unsupported", "language_uncertain", "policy_refused"];
+export const MULTIMODAL_ABSTENTION_CODES: readonly ["unsupported_media", "malformed_media", "resource_limit", "low_quality", "phi_uncertainty", "speaker_uncertainty", "temporal_instability", "consent_unavailable", "consent_withdrawn", "capture_interrupted", "language_unsupported", "language_uncertain", "policy_refused", "no_subject", "multiple_subjects", "subject_out_of_range", "insufficient_joint_visibility", "insufficient_frame_coverage"];
 
 // @public (undocumented)
 export const MULTIMODAL_CLOCK_REASONS: readonly ["insufficient-anchors", "inconsistent-clock-anchors", "clock-coverage-missing", "clock-discontinuity", "anchor-gap-exceeds-policy", "clock-epoch-mismatch", "clock-declaration-mismatch", "wall-reference-mismatch", "source-timing-missing", "source-binding-mismatch", "invalid-source-reference", "transcript-not-finalized", "source-requires-review", "alignment-uncertainty-exceeds-policy", "evidence-does-not-overlap", "overlap-is-uncertain", "source-changed-during-alignment"];
@@ -198,7 +198,7 @@ export interface MultimodalProviderResult {
 }
 
 // @public (undocumented)
-export type MultimodalProviderSchema = "openmed.multimodal.provider_result.v1" | "openmed.multimodal.provider_result.v2";
+export type MultimodalProviderSchema = "openmed.multimodal.provider_result.v1" | "openmed.multimodal.provider_result.v2" | "openmed.multimodal.provider_result.v3";
 
 // @public
 export interface MultimodalRectangle {

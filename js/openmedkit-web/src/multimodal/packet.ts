@@ -72,6 +72,11 @@ export const MULTIMODAL_ABSTENTION_CODES = Object.freeze([
   "language_unsupported",
   "language_uncertain",
   "policy_refused",
+  "no_subject",
+  "multiple_subjects",
+  "subject_out_of_range",
+  "insufficient_joint_visibility",
+  "insufficient_frame_coverage",
 ] as const);
 
 export type MultimodalAbstentionCode = (typeof MULTIMODAL_ABSTENTION_CODES)[number];
@@ -105,7 +110,8 @@ export type MultimodalRotation = 0 | 90 | 180 | 270;
 export type MultimodalSpanInvalidation = "cited_text_changed" | "cited_token_changed";
 export type MultimodalProviderSchema =
   | "openmed.multimodal.provider_result.v1"
-  | "openmed.multimodal.provider_result.v2";
+  | "openmed.multimodal.provider_result.v2"
+  | "openmed.multimodal.provider_result.v3";
 
 /** Asset manifest metadata. The original asset id is only an opaque hash. */
 export interface MultimodalAsset {
@@ -280,6 +286,7 @@ const TRANSCRIPT_SCHEMA = "openmed.transcript.revisions.v1";
 const CLOCK_SCHEMA = "openmed.multimodal.clock-alignment.v1";
 const PROVIDER_V1 = "openmed.multimodal.provider_result.v1";
 const PROVIDER_V2 = "openmed.multimodal.provider_result.v2";
+const PROVIDER_V3 = "openmed.multimodal.provider_result.v3";
 const V2_ABSTENTIONS = new Set<string>([
   "consent_unavailable",
   "consent_withdrawn",
@@ -287,6 +294,13 @@ const V2_ABSTENTIONS = new Set<string>([
   "language_unsupported",
   "language_uncertain",
   "policy_refused",
+]);
+const V3_ABSTENTIONS = new Set<string>([
+  "no_subject",
+  "multiple_subjects",
+  "subject_out_of_range",
+  "insufficient_joint_visibility",
+  "insufficient_frame_coverage",
 ]);
 const COUNT_FIELDS = new Set([
   "detection_count",
@@ -685,12 +699,16 @@ function validateProvider(payload: JsonObject): Validated {
   );
   const durationMilliseconds = hexDouble(field(payload, "duration_f64"), 0, 86_400_000);
   const version = field(payload, "schema_version");
-  check(version === PROVIDER_V1 || version === PROVIDER_V2, SCHEMA);
+  check(
+    version === PROVIDER_V1 || version === PROVIDER_V2 || version === PROVIDER_V3,
+    SCHEMA,
+  );
   const code = field(payload, "abstention_code");
-  let expectedVersion = PROVIDER_V1;
+  let expectedVersion: MultimodalProviderSchema = PROVIDER_V1;
   if (typeof code === "string") {
     check((MULTIMODAL_ABSTENTION_CODES as readonly string[]).includes(code));
-    expectedVersion = V2_ABSTENTIONS.has(code) ? PROVIDER_V2 : PROVIDER_V1;
+    if (V3_ABSTENTIONS.has(code)) expectedVersion = PROVIDER_V3;
+    else if (V2_ABSTENTIONS.has(code)) expectedVersion = PROVIDER_V2;
   }
   check(version === expectedVersion, SCHEMA);
   const inputDigest = hex(field(payload, "input_digest"));

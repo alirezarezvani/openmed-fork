@@ -268,6 +268,7 @@ private object PacketWire {
     private const val CLOCK_SCHEMA = "openmed.multimodal.clock-alignment.v1"
     private const val PROVIDER_V1 = "openmed.multimodal.provider_result.v1"
     private const val PROVIDER_V2 = "openmed.multimodal.provider_result.v2"
+    private const val PROVIDER_V3 = "openmed.multimodal.provider_result.v3"
     private val INTEGER = Regex("-?(0|[1-9][0-9]*)")
     private val HEX16 = Regex("[0-9a-f]{16}")
     private val HEX32 = Regex("[0-9a-f]{32}")
@@ -561,7 +562,7 @@ private object PacketWire {
         )
         val duration = number(p["duration_f64"], maximum = 86_400_000.0)
         val version = text(p["schema_version"])
-        check(version == PROVIDER_V1 || version == PROVIDER_V2, MultimodalContractRefusal.SCHEMA)
+        check(version in setOf(PROVIDER_V1, PROVIDER_V2, PROVIDER_V3), MultimodalContractRefusal.SCHEMA)
         val code = text(p["abstention_code"])
         val expected = if (code == null) {
             PROVIDER_V1

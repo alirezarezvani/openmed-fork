@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add five pose abstention reasons (`no_subject`, `multiple_subjects`,
+  `subject_out_of_range`, `insufficient_joint_visibility`,
+  `insufficient_frame_coverage`) as wire version 3, valid only at the
+  `inference` and `post_process` stages, mirrored in `ProviderAbstentionCode`
+  (`openmed.multimodal.provider_result.v3`), Swift `MultimodalAbstention`, Kotlin
+  `AbstentionReason` and the web package through the shared parity fixtures.
+  Existing v1 and v2 records keep their exact bytes. The changed abstention,
+  processing-summary and provider JSON Schema identifiers move to the `-v2`
+  suffix (#4678).
+
 ## [4.3.0] - 2026-12-22
 
 OpenMed 4.3 is the long-term-support line for regulated deployments that pin

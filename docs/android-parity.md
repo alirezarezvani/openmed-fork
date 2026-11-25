@@ -92,8 +92,8 @@ media, align intake, or render UI.
 | `AssetManifest` | `AssetManifest` | integer `version: 1` (defaults to 1 if omitted) |
 | `ManifestProfile` | `PreflightReport.metadata_profile` | string `version: "1.0"` or `"1.1"`, selected by modality |
 | `PreflightFinding` | `PreflightFinding.to_dict()` | inherited from the containing preflight report v1; no standalone version field |
-| `AbstentionRecord` | `AbstentionRecord` | integer schema version selected by the reason code (1 or 2) |
-| `ProviderResultEnvelope` | `ProviderResultEnvelope` | provider result v1 or v2, selected by the abstention reason |
+| `AbstentionRecord` | `AbstentionRecord` | integer schema version selected by the reason code (1, 2 or 3) |
+| `ProviderResultEnvelope` | `ProviderResultEnvelope` | provider result v1, v2 or v3, selected by the abstention reason |
 
 Call `Type.fromJson(payload)` to construct a validated instance, and `toJson()`
 to serialize it. Profile references carry only modality and version; their

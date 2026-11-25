@@ -74,7 +74,7 @@ class MultimodalContractParityTest {
     fun sharedVectorsRoundTripByteIdentically() {
         assertEquals(1, fixture.getValue("version").jsonPrimitive.int)
         assertTrue(fixture.getValue("synthetic").jsonPrimitive.boolean)
-        assertEquals(167, vectors.size)
+        assertEquals(182, vectors.size)
         for (vector in vectors) {
             val expected = payload(vector)
             assertContentEquals(expected.toByteArray(Charsets.UTF_8), parse(kind(vector), expected).toByteArray(Charsets.UTF_8))
@@ -132,8 +132,8 @@ class MultimodalContractParityTest {
         val allowed = mapOf(
             "preflight" to setOf("unsupported_media", "resource_limit", "provider_unavailable", "consent_unavailable", "consent_withdrawn", "language_unsupported", "policy_refused"),
             "decode" to setOf("malformed_media", "resource_limit", "low_quality", "consent_withdrawn", "capture_interrupted"),
-            "inference" to setOf("resource_limit", "low_quality", "phi_uncertainty", "speaker_uncertainty", "temporal_instability", "provider_unavailable", "consent_withdrawn", "capture_interrupted", "language_unsupported", "language_uncertain", "policy_refused"),
-            "post_process" to setOf("resource_limit", "low_quality", "phi_uncertainty", "speaker_uncertainty", "temporal_instability", "consent_withdrawn", "capture_interrupted", "language_unsupported", "language_uncertain", "policy_refused"),
+            "inference" to setOf("resource_limit", "low_quality", "phi_uncertainty", "speaker_uncertainty", "temporal_instability", "provider_unavailable", "consent_withdrawn", "capture_interrupted", "language_unsupported", "language_uncertain", "policy_refused", "no_subject", "multiple_subjects", "subject_out_of_range", "insufficient_joint_visibility", "insufficient_frame_coverage"),
+            "post_process" to setOf("resource_limit", "low_quality", "phi_uncertainty", "speaker_uncertainty", "temporal_instability", "consent_withdrawn", "capture_interrupted", "language_unsupported", "language_uncertain", "policy_refused", "no_subject", "multiple_subjects", "subject_out_of_range", "insufficient_joint_visibility", "insufficient_frame_coverage"),
         )
         for ((stage, reasons) in allowed) for (reason in AbstentionReason.values()) {
             val fields = first("abstention_record") + mapOf(

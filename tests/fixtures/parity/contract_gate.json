@@ -621,7 +621,7 @@
     {
       "id": "multimodal_contract_v1",
       "path": "tests/fixtures/parity/multimodal_contract_v1.json",
-      "sha256": "5dff2d7983fc0d9f48cef1f8305b19eaad644eb57395651fdcc1fda456f227bd",
+      "sha256": "9af92bd1c0ff8c48af7c6f6cc9e6f00d9b57d76ceb067a15bf1eed06e53fd429",
       "version": 1,
       "case_groups": [
         {
@@ -661,7 +661,7 @@
     {
       "id": "multimodal_contracts_v1",
       "path": "tests/fixtures/parity/multimodal_contracts_v1.json",
-      "sha256": "e1be5be75d706fef13cc607aa06c57487b8943166e4f95bfbd98e75095c9cf55",
+      "sha256": "a4eb69aae6ea5c1bc2ffaa9805a817fd3b23ed9ef5aef78a369cc6e6db2a78e3",
       "version": 1,
       "case_groups": [
         {

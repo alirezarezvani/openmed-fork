@@ -273,7 +273,12 @@ enum class AbstentionReason(val code: String, val schemaVersion: Int = 1) {
     CAPTURE_INTERRUPTED("capture_interrupted", 2),
     LANGUAGE_UNSUPPORTED("language_unsupported", 2),
     LANGUAGE_UNCERTAIN("language_uncertain", 2),
-    POLICY_REFUSED("policy_refused", 2);
+    POLICY_REFUSED("policy_refused", 2),
+    NO_SUBJECT("no_subject", 3),
+    MULTIPLE_SUBJECTS("multiple_subjects", 3),
+    SUBJECT_OUT_OF_RANGE("subject_out_of_range", 3),
+    INSUFFICIENT_JOINT_VISIBILITY("insufficient_joint_visibility", 3),
+    INSUFFICIENT_FRAME_COVERAGE("insufficient_frame_coverage", 3);
 }
 
 /** A versioned abstention record with the Python stage/reason invariants. */
@@ -295,8 +300,8 @@ class AbstentionRecord private constructor(val stage: AbstentionStage, val reaso
             val allowed = when (stage) {
                 AbstentionStage.PREFLIGHT -> setOf("unsupported_media", "resource_limit", "provider_unavailable", "consent_unavailable", "consent_withdrawn", "language_unsupported", "policy_refused")
                 AbstentionStage.DECODE -> setOf("malformed_media", "resource_limit", "low_quality", "consent_withdrawn", "capture_interrupted")
-                AbstentionStage.INFERENCE -> setOf("resource_limit", "low_quality", "phi_uncertainty", "speaker_uncertainty", "temporal_instability", "provider_unavailable", "consent_withdrawn", "capture_interrupted", "language_unsupported", "language_uncertain", "policy_refused")
-                AbstentionStage.POST_PROCESS -> setOf("resource_limit", "low_quality", "phi_uncertainty", "speaker_uncertainty", "temporal_instability", "consent_withdrawn", "capture_interrupted", "language_unsupported", "language_uncertain", "policy_refused")
+                AbstentionStage.INFERENCE -> setOf("resource_limit", "low_quality", "phi_uncertainty", "speaker_uncertainty", "temporal_instability", "provider_unavailable", "consent_withdrawn", "capture_interrupted", "language_unsupported", "language_uncertain", "policy_refused", "no_subject", "multiple_subjects", "subject_out_of_range", "insufficient_joint_visibility", "insufficient_frame_coverage")
+                AbstentionStage.POST_PROCESS -> setOf("resource_limit", "low_quality", "phi_uncertainty", "speaker_uncertainty", "temporal_instability", "consent_withdrawn", "capture_interrupted", "language_unsupported", "language_uncertain", "policy_refused", "no_subject", "multiple_subjects", "subject_out_of_range", "insufficient_joint_visibility", "insufficient_frame_coverage")
             }
             requireContract(reason.code in allowed)
             return AbstentionRecord(stage, reason)

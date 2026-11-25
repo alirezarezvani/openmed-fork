@@ -480,6 +480,26 @@
     },
     {
       "kind": "abstention_record",
+      "canonical_json": "{\"schema_version\":3,\"stage\":\"inference\",\"reason\":\"no_subject\"}"
+    },
+    {
+      "kind": "abstention_record",
+      "canonical_json": "{\"schema_version\":3,\"stage\":\"inference\",\"reason\":\"multiple_subjects\"}"
+    },
+    {
+      "kind": "abstention_record",
+      "canonical_json": "{\"schema_version\":3,\"stage\":\"inference\",\"reason\":\"subject_out_of_range\"}"
+    },
+    {
+      "kind": "abstention_record",
+      "canonical_json": "{\"schema_version\":3,\"stage\":\"inference\",\"reason\":\"insufficient_joint_visibility\"}"
+    },
+    {
+      "kind": "abstention_record",
+      "canonical_json": "{\"schema_version\":3,\"stage\":\"inference\",\"reason\":\"insufficient_frame_coverage\"}"
+    },
+    {
+      "kind": "abstention_record",
       "canonical_json": "{\"schema_version\":2,\"stage\":\"post_process\",\"reason\":\"consent_withdrawn\"}"
     },
     {
@@ -497,6 +517,26 @@
     {
       "kind": "abstention_record",
       "canonical_json": "{\"schema_version\":2,\"stage\":\"post_process\",\"reason\":\"policy_refused\"}"
+    },
+    {
+      "kind": "abstention_record",
+      "canonical_json": "{\"schema_version\":3,\"stage\":\"post_process\",\"reason\":\"no_subject\"}"
+    },
+    {
+      "kind": "abstention_record",
+      "canonical_json": "{\"schema_version\":3,\"stage\":\"post_process\",\"reason\":\"multiple_subjects\"}"
+    },
+    {
+      "kind": "abstention_record",
+      "canonical_json": "{\"schema_version\":3,\"stage\":\"post_process\",\"reason\":\"subject_out_of_range\"}"
+    },
+    {
+      "kind": "abstention_record",
+      "canonical_json": "{\"schema_version\":3,\"stage\":\"post_process\",\"reason\":\"insufficient_joint_visibility\"}"
+    },
+    {
+      "kind": "abstention_record",
+      "canonical_json": "{\"schema_version\":3,\"stage\":\"post_process\",\"reason\":\"insufficient_frame_coverage\"}"
     },
     {
       "kind": "provider_result",
@@ -521,6 +561,26 @@
     {
       "kind": "provider_result",
       "canonical_json": "{\"abstention_code\":\"policy_refused\",\"count_metadata\":{},\"duration_ms\":2.0,\"input_digest\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"model_id\":\"offline-fixture\",\"outcome\":\"abstention\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"openmed.multimodal.provider_result.v2\"}"
+    },
+    {
+      "kind": "provider_result",
+      "canonical_json": "{\"abstention_code\":\"no_subject\",\"count_metadata\":{},\"duration_ms\":2.0,\"input_digest\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"model_id\":\"offline-fixture\",\"outcome\":\"abstention\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"openmed.multimodal.provider_result.v3\"}"
+    },
+    {
+      "kind": "provider_result",
+      "canonical_json": "{\"abstention_code\":\"multiple_subjects\",\"count_metadata\":{},\"duration_ms\":2.0,\"input_digest\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"model_id\":\"offline-fixture\",\"outcome\":\"abstention\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"openmed.multimodal.provider_result.v3\"}"
+    },
+    {
+      "kind": "provider_result",
+      "canonical_json": "{\"abstention_code\":\"subject_out_of_range\",\"count_metadata\":{},\"duration_ms\":2.0,\"input_digest\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"model_id\":\"offline-fixture\",\"outcome\":\"abstention\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"openmed.multimodal.provider_result.v3\"}"
+    },
+    {
+      "kind": "provider_result",
+      "canonical_json": "{\"abstention_code\":\"insufficient_joint_visibility\",\"count_metadata\":{},\"duration_ms\":2.0,\"input_digest\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"model_id\":\"offline-fixture\",\"outcome\":\"abstention\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"openmed.multimodal.provider_result.v3\"}"
+    },
+    {
+      "kind": "provider_result",
+      "canonical_json": "{\"abstention_code\":\"insufficient_frame_coverage\",\"count_metadata\":{},\"duration_ms\":2.0,\"input_digest\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"model_id\":\"offline-fixture\",\"outcome\":\"abstention\",\"output_digest\":null,\"provider_id\":\"synthetic-adapter\",\"schema_version\":\"openmed.multimodal.provider_result.v3\"}"
     },
     {
       "kind": "provider_result",
