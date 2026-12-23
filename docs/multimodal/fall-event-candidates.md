@@ -29,9 +29,12 @@ An impact is a candidate on the baseline path when all three hold:
    an impact.
 
 The third step is an addition to the plain impact-plus-inactivity rule. Without
-it, a fast sit-down or a jump followed by standing still is a candidate too. It
-compares two directions, so any axis convention works, but the sensor must be
-fixed to the trunk and gravity must be present in the samples.
+it, a fast sit-down or a jump followed by standing still is a candidate too, and
+raising `impact_g` does not help: the synthetic jump lands harder than the soft
+fall. The cost is that a fall ending seated is missed. Set
+`orientation_change_deg` to 0 to find those too, with more extra candidates. The
+step compares two directions, so any axis convention works, but the sensor must
+be fixed to the trunk and gravity must be present in the samples.
 
 | `FallEventPolicy` setting | Default | Accepted |
 |---|---|---|

@@ -128,6 +128,24 @@ def test_orientation_step_is_what_rejects_upright_impacts(name):
     assert len(screen(name, plain)[0].candidates) == 1
 
 
+def test_no_impact_threshold_can_replace_the_orientation_step():
+    # The synthetic jump lands harder than the soft fall, so impact plus
+    # inactivity alone never gives the expected result for both.
+    for impact_g in (1.2, 1.8, 2.0, 2.2, 2.4, 3.0, 3.6, 4.0):
+        plain = FallEventPolicy(orientation_change_deg=0, impact_g=impact_g)
+        soft_fall = bool(screen("soft_fall", plain)[0].candidates)
+        jump = bool(screen("jump", plain)[0].candidates)
+        assert not (soft_fall and not jump)
+
+
+def test_fall_that_ends_seated_is_a_known_miss_unless_the_step_is_off():
+    # A hard landing that ends upright, as after a fall onto a chair.
+    seated = {"peak_g": 5.0}
+    assert screen("fast_sit_down", **seated)[0].state is ScreeningState.NO_CANDIDATE
+    plain = FallEventPolicy(orientation_change_deg=0)
+    assert len(screen("fast_sit_down", plain, **seated)[0].candidates) == 1
+
+
 def test_inactivity_step_is_what_rejects_resumed_movement():
     plain = FallEventPolicy(orientation_change_deg=0)
     assert screen("stumble_recover", plain)[0].candidates == ()
