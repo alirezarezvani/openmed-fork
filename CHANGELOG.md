@@ -13,6 +13,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   (`openmed.multimodal.sensors.motion`): exact units, bounded rates, relative
   seconds only, `None` for missing samples, value-free error codes, content-free
   reports and a synthetic parity fixture for later Swift and Kotlin ports (#4671).
+- Add a deterministic, standard-library synthetic waist accelerometer fixture
+  with fall windows (including a low-impact fall), activity windows and
+  confounders (fast sit-down, lying down, stumble, jump, device drop), impact
+  onset, posture and stillness truth, and dropout gaps. Tests pin which
+  published threshold-detector stage each confounder defeats (#4761).
 
 ## [4.3.0] - 2026-12-22
 
