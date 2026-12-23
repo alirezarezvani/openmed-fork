@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Report whether DICOM replacement UIDs link across runs, with a fingerprint
+  keyed by the salt (#6005).
+
+### Security
+
+- **Breaking:** Remove the published default salt for DICOM replacement UIDs,
+  which let anyone holding the source UIDs link de-identified files to their
+  originals. Pass a secret `uid_salt` of at least 16 bytes to link files;
+  without one, each call uses a random salt. See the
+  [migration guide](docs/migration/4.x-to-5.0.md) (#6005).
+
 ## [4.3.0] - 2026-12-22
 
 OpenMed 4.3 is the long-term-support line for regulated deployments that pin

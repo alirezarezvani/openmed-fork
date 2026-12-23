@@ -216,3 +216,37 @@ The header policy and detector also reach both registered DICOM handlers.
 Existing `walk_sr_content_tree` behavior for already de-identified datasets is
 unchanged. Cleaning quality depends on the supplied detector; catalog coverage
 and method codes do not certify freedom from re-identification.
+
+## Replacement UIDs
+
+Replacement UIDs are derived from the source UID and `uid_salt`. Anyone who
+holds the salt and the source UIDs can recompute them, so treat the salt as a
+secret and never publish it. OpenMed ships no default salt.
+
+Generate one salt per project and pass it for every file that must stay linked:
+
+```python
+from openmed.multimodal import DicomHeaderDeidPolicy, deidentify_dicom_headers
+
+
+def deidentify_study(paths, project_salt):
+    policy = DicomHeaderDeidPolicy(uid_salt=project_salt)
+    return [deidentify_dicom_headers(path, policy=policy) for path in paths]
+```
+
+`secrets.token_bytes(32)` is a suitable salt. Salts shorter than 16 bytes raise
+`DicomDeidentificationError` with the reason code `uid_salt_too_short`.
+
+Without `uid_salt`, each call draws its own random salt. References inside one
+file stay consistent, but files of the same study or series no longer share
+replacement UIDs. The audit report states which case applies:
+
+| `uid_consistency` | Meaning |
+| --- | --- |
+| `salt` | Replacements match every run that used the same supplied salt |
+| `run` | A random salt was used; replacements match within this call only |
+| `retained` | `retain_uids` kept the source UIDs |
+
+`uid_salt_fingerprint` is an HMAC-SHA256 digest keyed by the salt. Equal
+fingerprints mean that two runs used the same salt. The salt itself is never
+reported, and the fingerprint is null when UIDs are retained.

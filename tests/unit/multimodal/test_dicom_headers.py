@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import re
+import uuid
 from datetime import datetime
 from pathlib import Path
 
@@ -678,6 +681,89 @@ def test_multivalue_uid_and_date_cardinality_and_consistency_are_preserved(tmp_p
     assert cleaned.FailedSOPInstanceUIDList[0] == cleaned.SOPInstanceUID
     assert cleaned.FailedSOPInstanceUIDList[1] == cleaned.SeriesInstanceUID
     assert cleaned.StudyTime == "121314"
+
+
+UID_SALT = "synthetic-uid-salt"
+
+
+def _uids(path: Path) -> tuple[str, str, str]:
+    dataset = pydicom.dcmread(path)
+    return (
+        str(dataset.StudyInstanceUID),
+        str(dataset.SeriesInstanceUID),
+        str(dataset.SOPInstanceUID),
+    )
+
+
+def _run_with_salt(tmp_path: Path, name: str, policy=None):
+    source = _write_synthetic_dicom(tmp_path / name)
+    return deidentify_dicom_headers(source, policy=policy), _uids(source)
+
+
+@pytest.mark.parametrize(
+    "policy", [None, {}, {"uid_salt": None}, DicomHeaderDeidPolicy()]
+)
+def test_runs_without_a_salt_do_not_share_uid_replacements(tmp_path, policy):
+    first, first_uids = _run_with_salt(tmp_path, "first.dcm", policy)
+    second, second_uids = _run_with_salt(tmp_path, "second.dcm", policy)
+
+    assert not set(first_uids) & set(second_uids)
+    assert not {STUDY_UID, SERIES_UID, SOP_UID} & set(first_uids + second_uids)
+    assert first.uid_salt_fingerprint != second.uid_salt_fingerprint
+    assert first.to_audit_report()["uid_consistency"] == "run"
+
+
+def test_default_uids_cannot_be_recomputed_from_the_published_salt(tmp_path):
+    _result, uids = _run_with_salt(tmp_path, "default.dcm")
+
+    published = "openmed-dicom-uid-v1"
+    digest = hashlib.sha256(f"{published}{STUDY_UID}".encode()).digest()
+    assert uids[0] != f"2.25.{uuid.UUID(bytes=digest[:16]).int}"
+    assert published not in Path(dicom_module.__file__).read_text(encoding="utf-8")
+    assert DicomHeaderDeidPolicy().uid_salt is None
+
+
+@pytest.mark.parametrize("salt", [UID_SALT, UID_SALT.encode(), "s" * 16])
+def test_runs_with_one_salt_link_and_report_only_a_fingerprint(tmp_path, salt):
+    first, first_uids = _run_with_salt(tmp_path, "first.dcm", {"uid_salt": salt})
+    second, second_uids = _run_with_salt(tmp_path, "second.dcm", {"uid_salt": salt})
+    other, other_uids = _run_with_salt(
+        tmp_path, "other.dcm", {"uid_salt": "another-synthetic-salt"}
+    )
+
+    assert first_uids == second_uids
+    assert first.uid_salt_fingerprint == second.uid_salt_fingerprint
+    assert not set(first_uids) & set(other_uids)
+    assert first.uid_salt_fingerprint != other.uid_salt_fingerprint
+
+    report = first.to_audit_report()
+    text = salt.decode() if isinstance(salt, bytes) else salt
+    assert report["uid_consistency"] == "salt"
+    assert re.fullmatch(r"[0-9a-f]{64}", report["uid_salt_fingerprint"])
+    assert report["uid_salt_fingerprint"] != hashlib.sha256(text.encode()).hexdigest()
+    assert text not in json.dumps(report)
+    assert text not in repr(first)
+
+
+@pytest.mark.parametrize("salt", ["", b"", "s" * 15, b"s" * 15])
+def test_short_uid_salts_are_refused_before_writing(tmp_path, salt):
+    source = _write_synthetic_dicom(tmp_path / "short.dcm")
+    original = source.read_bytes()
+
+    with pytest.raises(dicom_module.DicomDeidentificationError) as exc:
+        deidentify_dicom_headers(source, policy={"uid_salt": salt})
+
+    assert str(exc.value) == "uid_salt_too_short"
+    assert source.read_bytes() == original
+
+
+def test_retained_uids_report_no_salt_fingerprint(tmp_path):
+    result, uids = _run_with_salt(tmp_path, "retained.dcm", {"retain_uids": True})
+
+    assert uids == (STUDY_UID, SERIES_UID, SOP_UID)
+    report = result.to_audit_report()
+    assert report["uid_consistency"] == "retained"
+    assert report["uid_salt_fingerprint"] is None
 
 
 def test_retain_uids_preserves_references_and_meta_identity(tmp_path):

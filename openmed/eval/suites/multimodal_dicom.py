@@ -353,6 +353,9 @@ def run_multimodal_dicom(
                     case,
                     model_name=resolved_pii_model,
                     date_shift_days=date_shift_days,
+                    # Reproducible artifacts need a fixed salt. The corpus is
+                    # synthetic, so its UIDs need no secret.
+                    uid_salt=f"synthetic-dicom-corpus-seed-{seed}",
                 )
                 result = processed.result
                 deidentified = processed.dataset
@@ -650,6 +653,7 @@ def _process_dicom_case(
     *,
     model_name: str,
     date_shift_days: int,
+    uid_salt: str,
 ) -> _ProcessedDicomCase:
     """Run both de-identification stages with failure-safe artifact cleanup."""
     from openmed.multimodal import (
@@ -678,6 +682,7 @@ def _process_dicom_case(
             policy=DicomHeaderDeidPolicy(
                 output_path=final_out,
                 date_shift_days=date_shift_days,
+                uid_salt=uid_salt,
             ),
         )
         dataset = pydicom.dcmread(final_out)

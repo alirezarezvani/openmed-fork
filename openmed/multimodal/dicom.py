@@ -8,9 +8,11 @@ actions only; raw PHI and original UIDs are intentionally omitted.
 from __future__ import annotations
 
 import hashlib
+import hmac
 import importlib
 import math
 import re
+import secrets
 import uuid
 from collections import Counter
 from collections.abc import Iterable, Mapping
@@ -42,7 +44,8 @@ from .redaction_admission import (
 )
 
 _DICOM_INSTALL_HINT = 'Install with: pip install "openmed[multimodal]".'
-_DEFAULT_UID_SALT = "openmed-dicom-uid-v1"
+_MIN_UID_SALT_BYTES = 16
+_UID_SALT_FINGERPRINT_DOMAIN = b"openmed-dicom-uid-salt-fingerprint-v1"
 _PROFILE_NAME = "DICOM PS3.15 Basic Application Level Confidentiality Profile"
 
 
@@ -72,7 +75,9 @@ class DicomHeaderDeidPolicy:
     patient_key: str | bytes | None = None
     date_shift_max_days: int | None = None
     date_shift_secret: str | bytes | None = None
-    uid_salt: str | bytes = _DEFAULT_UID_SALT
+    # Secret of at least 16 bytes. Share one across the files of a study: without
+    # it every call draws a random salt and their replacement UIDs do not link.
+    uid_salt: str | bytes | None = None
     keep_year: bool = False
     fail_on_unclean_pixels: bool = False
     redact_encapsulated_documents: bool = False
@@ -122,7 +127,13 @@ class DicomHeaderAction:
 
 @dataclass(frozen=True)
 class DicomHeaderDeidResult:
-    """Result returned by :func:`deidentify_dicom_headers`."""
+    """Result returned by :func:`deidentify_dicom_headers`.
+
+    ``uid_consistency`` is ``"salt"`` when replacement UIDs match other runs
+    with the same supplied salt, ``"run"`` when a random salt limits them to
+    this call, and ``"retained"`` when the policy kept the source UIDs.
+    ``uid_salt_fingerprint`` is a digest keyed by the salt, never the salt.
+    """
 
     source_path: Path
     output_path: Path
@@ -132,6 +143,8 @@ class DicomHeaderDeidResult:
     private_tag_removed_count: int
     pixel_status: DicomPixelStatus = DicomPixelStatus.NOT_CLEANED
     profile_options: tuple[str, ...] = ()
+    uid_consistency: str = "run"
+    uid_salt_fingerprint: str | None = None
 
     @property
     def action_count(self) -> int:
@@ -161,6 +174,8 @@ class DicomHeaderDeidResult:
             "action_count": self.action_count,
             "action_counts": dict(sorted(action_counts.items())),
             "uid_remap_count": self.uid_remap_count,
+            "uid_consistency": self.uid_consistency,
+            "uid_salt_fingerprint": self.uid_salt_fingerprint,
             "private_tag_removed_count": self.private_tag_removed_count,
             "pixel_status": self.pixel_status.value,
             "actions": [action.to_dict() for action in self.actions],
@@ -1686,6 +1701,9 @@ def deidentify_dicom_headers(
 ) -> DicomHeaderDeidResult:
     """De-identify DICOM headers and write a de-identified DICOM file.
 
+    Pass the same secret ``uid_salt`` for every file whose replacement UIDs
+    must stay linked.
+
     ``policy`` may be a :class:`DicomHeaderDeidPolicy`, a mapping, or any object
     exposing equivalent attributes. When no ``output_path`` is supplied, the
     source file is rewritten in place.
@@ -1737,7 +1755,7 @@ def _deidentify_headers(
     context = _Context(
         date_shift_days=shift_days,
         keep_year=resolved_policy.keep_year,
-        uid_salt=_bytes_value(resolved_policy.uid_salt, name="uid_salt"),
+        uid_salt=_resolve_uid_salt(resolved_policy),
         processed_document_digests=set(processed_document_digests),
         profile_options=profile_options,
         detector=detector,
@@ -1767,6 +1785,10 @@ def _deidentify_headers(
         dataset.preamble = b"\0" * 128
 
     _save_dataset(dataset, output_path)
+    if "retain_uids" in profile_options:
+        uid_consistency = "retained"
+    else:
+        uid_consistency = "run" if resolved_policy.uid_salt is None else "salt"
     return DicomHeaderDeidResult(
         source_path=source,
         output_path=output_path,
@@ -1776,6 +1798,12 @@ def _deidentify_headers(
         private_tag_removed_count=context.private_tag_removed_count,
         pixel_status=pixel_status,
         profile_options=profile_options,
+        uid_consistency=uid_consistency,
+        uid_salt_fingerprint=(
+            None
+            if uid_consistency == "retained"
+            else _uid_salt_fingerprint(context.uid_salt)
+        ),
     )
 
 
@@ -2199,7 +2227,7 @@ def _coerce_policy(policy: Any | None) -> DicomHeaderDeidPolicy:
             patient_key=policy.get("patient_key"),
             date_shift_max_days=_optional_int(policy.get("date_shift_max_days")),
             date_shift_secret=policy.get("date_shift_secret"),
-            uid_salt=policy.get("uid_salt", _DEFAULT_UID_SALT),
+            uid_salt=policy.get("uid_salt"),
             keep_year=bool(policy.get("keep_year", False)),
             keep_slide_associated_images=policy.get("keep_slide_associated_images")
             is True,
@@ -2214,7 +2242,7 @@ def _coerce_policy(policy: Any | None) -> DicomHeaderDeidPolicy:
         patient_key=getattr(policy, "patient_key", None),
         date_shift_max_days=_optional_int(getattr(policy, "date_shift_max_days", None)),
         date_shift_secret=getattr(policy, "date_shift_secret", None),
-        uid_salt=getattr(policy, "uid_salt", _DEFAULT_UID_SALT),
+        uid_salt=getattr(policy, "uid_salt", None),
         keep_year=bool(getattr(policy, "keep_year", False)),
         keep_slide_associated_images=getattr(
             policy, "keep_slide_associated_images", False
@@ -3767,17 +3795,22 @@ def _hash_value(value: Any) -> str:
     return hashlib.sha256(str(value).encode("utf-8", errors="replace")).hexdigest()
 
 
-def _bytes_value(value: str | bytes, *, name: str) -> bytes:
-    if isinstance(value, bytes):
-        if not value:
-            raise ValueError(f"{name} must be non-empty")
-        return value
-    if isinstance(value, str):
-        encoded = value.encode("utf-8")
-        if not encoded:
-            raise ValueError(f"{name} must be non-empty")
-        return encoded
-    raise TypeError(f"{name} must be str or bytes")
+def _resolve_uid_salt(policy: DicomHeaderDeidPolicy) -> bytes:
+    salt = policy.uid_salt
+    if salt is None:
+        return secrets.token_bytes(32)
+    if isinstance(salt, str):
+        salt = salt.encode("utf-8")
+    elif not isinstance(salt, bytes):
+        raise TypeError("uid_salt must be str or bytes")
+    if len(salt) < _MIN_UID_SALT_BYTES:
+        raise DicomDeidentificationError("uid_salt_too_short")
+    return salt
+
+
+def _uid_salt_fingerprint(salt: bytes) -> str:
+    """Return a digest keyed by the salt so linked runs can be compared."""
+    return hmac.new(salt, _UID_SALT_FINGERPRINT_DOMAIN, hashlib.sha256).hexdigest()
 
 
 def _save_dataset(dataset: Any, output_path: Path) -> None:
