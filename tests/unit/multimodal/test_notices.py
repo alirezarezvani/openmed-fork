@@ -286,6 +286,9 @@ DECLARED_NOTICE_TYPES = {
     "ecg.interval_candidates.IntervalCandidates": NoticeKind.MEASUREMENT,
     "ecg.interval_candidates.TimingCandidate": NoticeKind.MEASUREMENT,
     "ecg.signal_quality.GatedMeasurement": NoticeKind.MEASUREMENT,
+    "sensors.fall_events.FallEventCandidate": NoticeKind.MEASUREMENT,
+    "sensors.fall_events.FallEventEvidence": NoticeKind.MEASUREMENT,
+    "sensors.fall_events.FallEventScreening": NoticeKind.MEASUREMENT,
     "streaming.ambient.note_evidence.AmbientNoteDraft": NoticeKind.DRAFT,
     "streaming.ambient.note_evidence.ReviewedAmbientNote": NoticeKind.DRAFT,
     "vision.dicom.series_sampler.SampledSeriesInference": NoticeKind.VISUAL_DESCRIPTION,
@@ -612,6 +615,7 @@ runtime_session.ProviderLease
 runtime_session.SessionEvent
 runtime_session.SessionLimits
 runtime_session.SessionResult
+sensors.fall_events.FallEventPolicy
 sensors.motion.MotionChannel
 speech_endpoints.EndpointEvent
 speech_endpoints.LocalActivityDetector

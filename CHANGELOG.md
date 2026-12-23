@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Add fall-like event candidates from accelerometer windows
+  (`openmed.multimodal.sensors.fall_events`): a transparent impact, inactivity
+  and orientation-change baseline with caller-qualified thresholds, an optional
+  local classifier that can add but never remove a candidate, and stable
+  abstention codes for low rates, gaps and missing axes. Every candidate requires
+  the wearer's confirmation and nothing is sent to anyone (#4706).
 - Add a tri-axial motion sample contract for accelerometer and gyroscope data
   (`openmed.multimodal.sensors.motion`): exact units, bounded rates, relative
   seconds only, `None` for missing samples, value-free error codes, content-free

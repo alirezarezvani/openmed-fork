@@ -581,6 +581,7 @@ nav:
           - Bounded WFDB ECG Reader: multimodal/wfdb-reader.md
           - Non-ECG Waveform Acquisition: multimodal/physiological-waveforms.md
           - Tri-axial Motion Samples: multimodal/motion-samples.md
+          - Fall-like Event Candidates: multimodal/fall-event-candidates.md
       - Audio and Video:
           - WAV Metadata Preflight: multimodal/wav-preflight.md
           - WAV Metadata and RF64: multimodal/wav-metadata.md
