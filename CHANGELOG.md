@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Add an opt-in `retain_safe_private` DICOM header policy option. It keeps
+  private elements listed in DICOM PS3.15 2026d Table E.3.10-1 with their
+  private creators, remaps their UIDs, cleans their text, and reports how many
+  private elements were retained and removed (#5997).
+
 ## [4.3.0] - 2026-12-22
 
 OpenMed 4.3 is the long-term-support line for regulated deployments that pin

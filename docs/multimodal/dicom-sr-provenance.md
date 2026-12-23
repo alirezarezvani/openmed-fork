@@ -156,7 +156,7 @@ identity; input AE titles, addresses and private information are discarded.
 Preambles are zeroed, and group `0004` attributes are removed from image/report
 objects. This path is not a DICOMDIR rebuilding service.
 
-All six `DicomHeaderDeidPolicy` option flags default to `False`:
+All seven `DicomHeaderDeidPolicy` option flags default to `False`:
 
 | Flag | DCM method code | Behavior |
 | --- | --- | --- |
@@ -166,6 +166,7 @@ All six `DicomHeaderDeidPolicy` option flags default to `False`:
 | `retain_device_identity` | `113109` | Keep device identity fields specified by the table |
 | `retain_patient_characteristics` | `113108` | Keep characteristics specified by the table |
 | `retain_uids` | `113110` | Keep instance UIDs and their references |
+| `retain_safe_private` | `113111` | Keep listed private elements and their creators |
 
 Explicit legacy date-shift parameters (`date_shift_days`, patient key, shift
 range or secret) request the modified-dates option and now declare its code.
@@ -206,6 +207,30 @@ def extract_reviewable_sr(path, local_detector):
         ),
     )
 ```
+
+### Safe private elements
+
+Every private element is removed by default. `retain_safe_private=True` keeps
+the ones listed in
+[DICOM PS3.15 2026d Table E.3.10-1](https://dicom.nema.org/medical/dicom/2026d/output/chtml/part15/sect_E.3.10.html),
+for example the Philips PET SUV factor, together with the private creator that
+identifies them. An element is kept only when its creator, group, offset within
+the reserved block and VR all match a row. OpenMed ships 454 of the 479 rows: it
+leaves out the 25 that have a bulk binary VR or no VR.
+
+- UIDs are remapped unless `retain_uids` is also set.
+- `LO`, `LT`, `SH` and `ST` values go through the `detector`. A file that
+  contains one raises `profile_detector_required` when no detector is supplied.
+- Sequences are kept, and each nested element is handled by its own rule.
+- Code strings and numeric values are kept. Code strings that repeat a known
+  identifier are cleared.
+
+Safe-element declarations inside the file, such as Block Identifying
+Information Status, are not trusted. The audit report counts kept and removed
+private elements, creators included, in `private_tag_retained_count` and
+`private_tag_removed_count`. The standard calls this a sample list and says
+vendors do not guarantee the elements to be safe, so review the output for
+your own devices.
 
 Structured cleaning follows the concept-code and value-type rules in
 [Table E.3.4-1](https://dicom.nema.org/medical/dicom/2026d/output/chtml/part15/sect_E.3.4.html).

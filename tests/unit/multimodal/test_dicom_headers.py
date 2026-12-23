@@ -506,6 +506,7 @@ def test_default_profile_removes_unseeded_descriptors_and_sr_bytes(tmp_path):
         ("retain_device_identity", "113109"),
         ("retain_patient_characteristics", "113108"),
         ("retain_uids", "113110"),
+        ("retain_safe_private", "113111"),
     ],
 )
 def test_profile_options_have_matching_codes_and_methods(tmp_path, option, code):
@@ -955,3 +956,172 @@ def test_empty_required_uid_is_refused_before_writing(tmp_path):
     ):
         deidentify_dicom_headers(source)
     assert source.read_bytes() == original
+
+
+def _write_private_dicom(path: Path, *, nested: bool = False) -> Path:
+    """Write listed and unlisted private elements at the root or in an item."""
+
+    _write_synthetic_dicom(path)
+    dataset = pydicom.dcmread(path)
+    target = Dataset() if nested else dataset
+    # The block number is chosen by the writer, so the table offset must follow
+    # the creator rather than a fixed 0x10 block.
+    target.add_new((0x7053, 0x0042), "LO", "Philips PET Private Group")
+    target.add_new((0x7053, 0x4200), "DS", "1.25")
+    target.add_new((0x7053, 0x42F0), "LO", "UNLISTED_SENTINEL")
+    if nested:
+        dataset.PixelMeasuresSequence = Sequence([target])
+    dataset.save_as(path, enforce_file_format=True)
+    return path
+
+
+def test_safe_private_table_is_pinned_and_text_cleanable():
+    table = dicom_module._SAFE_PRIVATE_VRS
+    rows = dicom_module._SAFE_PRIVATE_DATA.strip().splitlines()
+    assert dicom_module._SAFE_PRIVATE_VERSION == "2026d"
+    assert len(table) == len(rows) == 454
+    assert all(group % 2 and 0 <= offset <= 0xFF for _, group, offset in table)
+    # Bulk binary, dates and names have no safe-private handling.
+    assert set(table.values()) == set(
+        "AT CS DS FD FL IS LO LT SH SL SQ SS ST UI UL US".split()
+    )
+    assert table["Philips PET Private Group", 0x7053, 0x00] == "DS"
+    assert ("SIEMENS Ultrasound SC2000", 0x7FD1, 0x01) not in table
+
+
+@pytest.mark.parametrize("nested", [False, True])
+def test_safe_private_option_is_off_by_default(tmp_path, nested):
+    source = _write_private_dicom(tmp_path / "private.dcm", nested=nested)
+    result = deidentify_dicom_headers(source)
+    cleaned = pydicom.dcmread(source)
+    assert not [e for e in cleaned.iterall() if e.tag.is_private]
+    assert result.private_tag_removed_count == 5
+    assert result.private_tag_retained_count == 0
+
+
+@pytest.mark.parametrize("nested", [False, True])
+def test_safe_private_option_keeps_listed_element_and_creator(tmp_path, nested):
+    source = _write_private_dicom(tmp_path / "private.dcm", nested=nested)
+    result = deidentify_dicom_headers(source, policy={"retain_safe_private": True})
+    cleaned = pydicom.dcmread(source)
+    private = [e for e in cleaned.iterall() if e.tag.is_private]
+    assert [(int(e.tag), e.VR, str(e.value)) for e in private] == [
+        (0x70530042, "LO", "Philips PET Private Group"),
+        (0x70534200, "DS", "1.25"),
+    ]
+    assert b"UNLISTED_SENTINEL" not in source.read_bytes()
+    # The creator counts as retained; the synthetic 0011 block is removed.
+    assert result.private_tag_retained_count == 2
+    assert result.private_tag_removed_count == 3
+    report = result.to_audit_report()
+    assert report["private_tag_retained_count"] == 2
+    assert report["private_tag_removed_count"] == 3
+    assert "1.25" not in json.dumps(report)
+
+
+@pytest.mark.parametrize(
+    "creator,creator_vr,vr",
+    [
+        ("philips pet private group", "LO", "DS"),
+        ("OPENMED_PRIVATE", "LO", "DS"),
+        ("Philips PET Private Group", "LT", "DS"),
+        ("Philips PET Private Group", "LO", "LO"),
+        (["Philips PET Private Group", "DOE"], "LO", "DS"),
+        (None, None, "DS"),
+    ],
+)
+def test_safe_private_option_removes_near_matches(tmp_path, creator, creator_vr, vr):
+    source = _write_synthetic_dicom(tmp_path / "near.dcm")
+    dataset = pydicom.dcmread(source)
+    if creator is not None:
+        dataset.add_new((0x7053, 0x0010), creator_vr, creator)
+    dataset.add_new((0x7053, 0x1000), vr, "1.25")
+    dataset.save_as(source, enforce_file_format=True)
+    result = deidentify_dicom_headers(source, policy={"retain_safe_private": True})
+    assert not [e for e in pydicom.dcmread(source).iterall() if e.tag.is_private]
+    assert result.private_tag_retained_count == 0
+
+
+@pytest.mark.parametrize("retain_uids", [False, True])
+def test_retained_private_uid_is_remapped(tmp_path, retain_uids):
+    source = _write_synthetic_dicom(tmp_path / "private-uid.dcm")
+    dataset = pydicom.dcmread(source)
+    dataset.add_new((0x0129, 0x0010), "LO", "SIEMENS Ultrasound SC2000")
+    dataset.add_new((0x0129, 0x1012), "UI", SOP_UID)
+    dataset.save_as(source, enforce_file_format=True)
+    deidentify_dicom_headers(
+        source, policy={"retain_safe_private": True, "retain_uids": retain_uids}
+    )
+    cleaned = pydicom.dcmread(source)
+    # The same source UID stays linked to the remapped public reference.
+    assert cleaned[0x0129, 0x1012].value == cleaned.SOPInstanceUID
+    assert (cleaned[0x0129, 0x1012].value == SOP_UID) is retain_uids
+    assert (SOP_UID.encode() in source.read_bytes()) is retain_uids
+
+
+def test_retained_private_text_is_cleaned(tmp_path):
+    source = _write_synthetic_dicom(tmp_path / "private-text.dcm")
+    dataset = pydicom.dcmread(source)
+    dataset.add_new((0x0019, 0x0010), "LO", "GEMS_ACQU_01")
+    dataset.add_new((0x0019, 0x109E), "LO", "FSE UNSEEDED_PHI")
+    dataset.save_as(source, enforce_file_format=True)
+    original = source.read_bytes()
+
+    with pytest.raises(dicom_module.DicomDeidentificationError) as caught:
+        deidentify_dicom_headers(source, policy={"retain_safe_private": True})
+    assert caught.value.reason_code == "profile_detector_required"
+    assert source.read_bytes() == original
+
+    deidentify_dicom_headers(
+        source,
+        policy={"retain_safe_private": True, "detector": _sentinel_detector},
+    )
+    assert pydicom.dcmread(source)[0x0019, 0x109E].value == "FSE [REMOVED]"
+
+
+def test_retained_private_text_loses_copied_identifiers(tmp_path):
+    source = _write_synthetic_dicom(tmp_path / "private-copy.dcm")
+    dataset = pydicom.dcmread(source)
+    # A patient name inside the creator constant must not orphan its block.
+    dataset.PatientName = "Philips"
+    dataset.PatientID = "MRN12345"
+    dataset.add_new((0x2001, 0x0010), "LO", "Philips Imaging DD 001")
+    dataset.add_new((0x2001, 0x1004), "CS", "MRN12345")
+    dataset.add_new((0x2001, 0x1006), "CS", "N")
+    dataset.save_as(source, enforce_file_format=True)
+    deidentify_dicom_headers(source, policy={"retain_safe_private": True})
+    cleaned = pydicom.dcmread(source)
+    assert b"MRN12345" not in source.read_bytes()
+    assert cleaned[0x2001, 0x0010].value == "Philips Imaging DD 001"
+    assert not cleaned[0x2001, 0x1004].value
+    assert cleaned[0x2001, 0x1006].value == "N"
+
+
+def test_retained_private_sequence_items_are_deidentified(tmp_path):
+    source = _write_synthetic_dicom(tmp_path / "private-sequence.dcm")
+    dataset = pydicom.dcmread(source)
+    item = Dataset()
+    item.PatientName = "Unseeded^Sentinel"
+    item.Rows = 2
+    item.add_new((0x0011, 0x0010), "LO", "OPENMED_PRIVATE")
+    item.add_new((0x0011, 0x1010), "LO", "UNLISTED_SENTINEL")
+    dataset.add_new((0x2001, 0x0010), "LO", "Philips Imaging DD 001")
+    dataset.add_new((0x2001, 0x105F), "SQ", Sequence([item]))
+    dataset.save_as(source, enforce_file_format=True)
+    deidentify_dicom_headers(source, policy={"retain_safe_private": True})
+    cleaned = pydicom.dcmread(source)[0x2001, 0x105F].value[0]
+    assert cleaned.Rows == 2
+    assert not cleaned.PatientName
+    assert not [e for e in cleaned if e.tag.is_private]
+    assert b"Sentinel" not in source.read_bytes()
+    assert b"UNLISTED_SENTINEL" not in source.read_bytes()
+
+
+def test_empty_retained_private_uid_does_not_fail(tmp_path):
+    source = _write_synthetic_dicom(tmp_path / "private-empty.dcm")
+    dataset = pydicom.dcmread(source)
+    dataset.add_new((0x0129, 0x0010), "LO", "SIEMENS Ultrasound SC2000")
+    dataset.add_new((0x0129, 0x1012), "UI", "")
+    dataset.save_as(source, enforce_file_format=True)
+    deidentify_dicom_headers(source, policy={"retain_safe_private": True})
+    assert pydicom.dcmread(source)[0x0129, 0x1012].is_empty
